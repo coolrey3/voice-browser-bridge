@@ -1,0 +1,38 @@
+{
+  "name": "voice-browser-bridge",
+  "version": "1.0.0",
+  "description": "Real-time voice narration for AI browser control",
+  "main": "server.js",
+  "bin": {
+    "voice-bridge": "./server.js"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "serve": "npx serve . -p 3000"
+  },
+  "keywords": [
+    "voice",
+    "speech-recognition",
+    "browser",
+    "ai",
+    "clawdbot",
+    "automation",
+    "websocket",
+    "transcription"
+  ],
+  "author": "Ray Mercedes",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/coolrey3/voice-browser-bridge.git"
+  },
+  "dependencies": {
+    "ws": "^8.16.0"
+  },
+  "optionalDependencies": {
+    "node-fetch": "^3.3.2"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}

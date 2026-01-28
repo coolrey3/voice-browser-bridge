@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Voice Browser Bridge</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #0d1117 0%, #161b22 100%);
+      color: #e6edf3;
+      min-height: 100vh;
+      padding: 2rem;
+    }
+    
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    
+    h1 {
+      font-size: 2rem;
+      margin-bottom: 0.5rem;
+      background: linear-gradient(90deg, #58a6ff, #a371f7);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    
+    .subtitle {
+      color: #8b949e;
+      margin-bottom: 2rem;
+    }
+    
+    .status-bar {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+    
+    .status-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      background: #21262d;
+      border-radius: 8px;
+      font-size: 0.875rem;
+    }
+    
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #484f58;
+    }
+    
+    .status-dot.active {
+      background: #3fb950;
+      box-shadow: 0 0 10px #3fb950;
+    }
+    
+    .status-dot.listening {
+      background: #f85149;
+      animation: pulse 1.5s infinite;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    
+    .controls {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+    
+    button {
+      padding: 0.75rem 1.5rem;
+      font-size: 1rem;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-weight: 500;
+    }
+    
+    .btn-primary {
+      background: linear-gradient(135deg, #238636, #2ea043);
+      color: white;
+    }
+    
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(46, 160, 67, 0.4);
+    }
+    
+    .btn-primary:disabled {
+      background: #21262d;
+      color: #484f58;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+    
+    .btn-danger {
+      background: linear-gradient(135deg, #da3633, #f85149);
+      color: white;
+    }
+    
+    .btn-secondary {
+      background: #21262d;
+      color: #e6edf3;
+      border: 1px solid #30363d;
+    }
+    
+    .btn-secondary:hover {
+      background: #30363d;
+    }
+    
+    .config {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    
+    .config h3 {
+      font-size: 0.875rem;
+      color: #8b949e;
+      margin-bottom: 1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    
+    .config-row {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+    
+    .config-row:last-child {
+      margin-bottom: 0;
+    }
+    
+    label {
+      font-size: 0.875rem;
+      color: #8b949e;
+      min-width: 120px;
+    }
+    
+    input, select {
+      flex: 1;
+      padding: 0.5rem 0.75rem;
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      color: #e6edf3;
+      font-size: 0.875rem;
+    }
+    
+    input:focus, select:focus {
+      outline: none;
+      border-color: #58a6ff;
+    }
+    
+    .transcript-box {
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 12px;
+      padding: 1.5rem;
+      min-height: 300px;
+      max-height: 500px;
+      overflow-y: auto;
+    }
+    
+    .transcript-box h3 {
+      font-size: 0.875rem;
+      color: #8b949e;
+      margin-bottom: 1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    
+    .transcript-content {
+      font-size: 1.125rem;
+      line-height: 1.6;
+    }
+    
+    .transcript-content .interim {
+      color: #8b949e;
+      font-style: italic;
+    }
+    
+    .transcript-content .final {
+      color: #e6edf3;
+    }
+    
+    .transcript-entry {
+      padding: 0.5rem 0;
+      border-bottom: 1px solid #21262d;
+    }
+    
+    .transcript-entry:last-child {
+      border-bottom: none;
+    }
+    
+    .transcript-time {
+      font-size: 0.75rem;
+      color: #484f58;
+      margin-right: 0.5rem;
+    }
+    
+    .empty-state {
+      color: #484f58;
+      text-align: center;
+      padding: 2rem;
+    }
+    
+    .sent-indicator {
+      display: inline-block;
+      font-size: 0.75rem;
+      color: #3fb950;
+      margin-left: 0.5rem;
+    }
+    
+    .error-message {
+      background: #f8514926;
+      border: 1px solid #f85149;
+      border-radius: 8px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+      color: #f85149;
+    }
+    
+    footer {
+      margin-top: 2rem;
+      text-align: center;
+      color: #484f58;
+      font-size: 0.875rem;
+    }
+    
+    footer a {
+      color: #58a6ff;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎤 Voice Browser Bridge</h1>
+    <p class="subtitle">Real-time voice narration for AI browser control</p>
+    
+    <div id="error" class="error-message" style="display: none;"></div>
+    
+    <div class="status-bar">
+      <div class="status-item">
+        <div id="mic-status" class="status-dot"></div>
+        <span>Microphone</span>
+      </div>
+      <div class="status-item">
+        <div id="ws-status" class="status-dot"></div>
+        <span>WebSocket</span>
+      </div>
+      <div class="status-item">
+        <div id="speech-status" class="status-dot"></div>
+        <span>Recognition</span>
+      </div>
+    </div>
+    
+    <div class="controls">
+      <button id="start-btn" class="btn-primary" onclick="startListening()">
+        🎙️ Start Listening
+      </button>
+      <button id="stop-btn" class="btn-danger" onclick="stopListening()" disabled>
+        ⏹️ Stop
+      </button>
+      <button class="btn-secondary" onclick="clearTranscript()">
+        🗑️ Clear
+      </button>
+      <button class="btn-secondary" onclick="copyTranscript()">
+        📋 Copy All
+      </button>
+    </div>
+    
+    <div class="config">
+      <h3>⚙️ Configuration</h3>
+      <div class="config-row">
+        <label for="ws-url">WebSocket URL:</label>
+        <input type="text" id="ws-url" placeholder="ws://localhost:8765" value="">
+      </div>
+      <div class="config-row">
+        <label for="language">Language:</label>
+        <select id="language">
+          <option value="en-US">English (US)</option>
+          <option value="en-GB">English (UK)</option>
+          <option value="es-ES">Spanish</option>
+          <option value="fr-FR">French</option>
+          <option value="de-DE">German</option>
+          <option value="pt-BR">Portuguese (BR)</option>
+          <option value="ja-JP">Japanese</option>
+          <option value="zh-CN">Chinese (Simplified)</option>
+        </select>
+      </div>
+      <div class="config-row">
+        <label for="auto-send">Auto-send:</label>
+        <select id="auto-send">
+          <option value="immediate">Immediate (every phrase)</option>
+          <option value="sentence">After sentences</option>
+          <option value="manual">Manual only</option>
+        </select>
+      </div>
+      <div class="config-row">
+        <button class="btn-secondary" onclick="connectWebSocket()">🔌 Connect WebSocket</button>
+        <button class="btn-secondary" onclick="testSend()">📤 Test Send</button>
+      </div>
+    </div>
+    
+    <div class="transcript-box">
+      <h3>📝 Live Transcript</h3>
+      <div id="transcript" class="transcript-content">
+        <div class="empty-state">
+          Click "Start Listening" and speak into your microphone.<br>
+          Your words will appear here in real-time.
+        </div>
+      </div>
+    </div>
+    
+    <footer>
+      <p>Built for <a href="https://github.com/clawdbot/clawdbot">Clawdbot</a> browser relay</p>
+      <p>Uses Web Speech API — no API keys required</p>
+    </footer>
+  </div>
+  
+  <script>
+    // State
+    let recognition = null;
+    let websocket = null;
+    let isListening = false;
+    let transcriptHistory = [];
+    
+    // DOM elements
+    const startBtn = document.getElementById('start-btn');
+    const stopBtn = document.getElementById('stop-btn');
+    const transcriptEl = document.getElementById('transcript');
+    const micStatus = document.getElementById('mic-status');
+    const wsStatus = document.getElementById('ws-status');
+    const speechStatus = document.getElementById('speech-status');
+    const errorEl = document.getElementById('error');
+    
+    // Check browser support
+    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+      showError('Speech recognition not supported in this browser. Please use Chrome or Edge.');
+    }
+    
+    // Initialize speech recognition
+    function initRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      recognition = new SpeechRecognition();
+      
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.lang = document.getElementById('language').value;
+      
+      recognition.onstart = () => {
+        isListening = true;
+        micStatus.classList.add('active');
+        speechStatus.classList.add('listening');
+        startBtn.disabled = true;
+        stopBtn.disabled = false;
+        hideError();
+      };
+      
+      recognition.onend = () => {
+        speechStatus.classList.remove('listening');
+        if (isListening) {
+          // Auto-restart if still supposed to be listening
+          recognition.start();
+        } else {
+          micStatus.classList.remove('active');
+          startBtn.disabled = false;
+          stopBtn.disabled = true;
+        }
+      };
+      
+      recognition.onerror = (event) => {
+        console.error('Speech recognition error:', event.error);
+        if (event.error === 'not-allowed') {
+          showError('Microphone access denied. Please allow microphone access and reload.');
+        } else if (event.error !== 'no-speech') {
+          showError(`Recognition error: ${event.error}`);
+        }
+      };
+      
+      recognition.onresult = (event) => {
+        let interimTranscript = '';
+        let finalTranscript = '';
+        
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalTranscript += transcript;
+          } else {
+            interimTranscript += transcript;
+          }
+        }
+        
+        // Update display
+        updateTranscriptDisplay(finalTranscript, interimTranscript);
+        
+        // Send if we have final text
+        if (finalTranscript) {
+          const autoSend = document.getElementById('auto-send').value;
+          if (autoSend === 'immediate') {
+            sendTranscript(finalTranscript);
+          } else if (autoSend === 'sentence' && /[.!?]$/.test(finalTranscript.trim())) {
+            sendTranscript(finalTranscript);
+          }
+          
+          // Add to history
+          transcriptHistory.push({
+            time: new Date().toLocaleTimeString(),
+            text: finalTranscript,
+            sent: autoSend !== 'manual'
+          });
+        }
+      };
+    }
+    
+    function updateTranscriptDisplay(finalText, interimText) {
+      let html = '';
+      
+      // Show history
+      transcriptHistory.forEach(entry => {
+        html += `<div class="transcript-entry">
+          <span class="transcript-time">${entry.time}</span>
+          <span class="final">${entry.text}</span>
+          ${entry.sent ? '<span class="sent-indicator">✓ sent</span>' : ''}
+        </div>`;
+      });
+      
+      // Show current
+      if (finalText || interimText) {
+        html += `<div class="transcript-entry">
+          <span class="transcript-time">${new Date().toLocaleTimeString()}</span>
+          ${finalText ? `<span class="final">${finalText}</span>` : ''}
+          ${interimText ? `<span class="interim">${interimText}</span>` : ''}
+        </div>`;
+      }
+      
+      if (!html) {
+        html = `<div class="empty-state">
+          Click "Start Listening" and speak into your microphone.<br>
+          Your words will appear here in real-time.
+        </div>`;
+      }
+      
+      transcriptEl.innerHTML = html;
+      transcriptEl.scrollTop = transcriptEl.scrollHeight;
+    }
+    
+    function startListening() {
+      if (!recognition) {
+        initRecognition();
+      }
+      recognition.lang = document.getElementById('language').value;
+      recognition.start();
+    }
+    
+    function stopListening() {
+      isListening = false;
+      if (recognition) {
+        recognition.stop();
+      }
+    }
+    
+    function clearTranscript() {
+      transcriptHistory = [];
+      updateTranscriptDisplay('', '');
+    }
+    
+    function copyTranscript() {
+      const text = transcriptHistory.map(e => e.text).join(' ');
+      navigator.clipboard.writeText(text).then(() => {
+        alert('Transcript copied to clipboard!');
+      });
+    }
+    
+    // WebSocket functions
+    function connectWebSocket() {
+      const url = document.getElementById('ws-url').value;
+      if (!url) {
+        showError('Please enter a WebSocket URL');
+        return;
+      }
+      
+      if (websocket) {
+        websocket.close();
+      }
+      
+      try {
+        websocket = new WebSocket(url);
+        
+        websocket.onopen = () => {
+          wsStatus.classList.add('active');
+          console.log('WebSocket connected');
+        };
+        
+        websocket.onclose = () => {
+          wsStatus.classList.remove('active');
+          console.log('WebSocket disconnected');
+        };
+        
+        websocket.onerror = (error) => {
+          wsStatus.classList.remove('active');
+          showError('WebSocket connection failed');
+          console.error('WebSocket error:', error);
+        };
+        
+        websocket.onmessage = (event) => {
+          console.log('WebSocket message:', event.data);
+        };
+      } catch (e) {
+        showError('Invalid WebSocket URL');
+      }
+    }
+    
+    function sendTranscript(text) {
+      const payload = {
+        type: 'voice_transcript',
+        text: text,
+        timestamp: new Date().toISOString(),
+        language: document.getElementById('language').value
+      };
+      
+      // Send via WebSocket if connected
+      if (websocket && websocket.readyState === WebSocket.OPEN) {
+        websocket.send(JSON.stringify(payload));
+        console.log('Sent via WebSocket:', text);
+      }
+      
+      // Also log to console for debugging
+      console.log('Transcript:', text);
+    }
+    
+    function testSend() {
+      sendTranscript('Test message from Voice Browser Bridge');
+      alert('Test message sent! Check console and WebSocket.');
+    }
+    
+    function showError(message) {
+      errorEl.textContent = message;
+      errorEl.style.display = 'block';
+    }
+    
+    function hideError() {
+      errorEl.style.display = 'none';
+    }
+    
+    // Language change handler
+    document.getElementById('language').addEventListener('change', () => {
+      if (isListening) {
+        recognition.stop();
+        setTimeout(() => recognition.start(), 100);
+      }
+    });
+  </script>
+</body>
+</html>
