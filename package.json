@@ -8,7 +8,12 @@
   },
   "scripts": {
     "start": "node server.js",
-    "serve": "npx serve . -p 3000"
+    "serve": "npx serve . -p 3000",
+    "lint": "eslint . --ext .js",
+    "lint:fix": "eslint . --ext .js --fix",
+    "test": "jest --testTimeout=10000 --forceExit",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage"
   },
   "keywords": [
     "voice",
@@ -32,7 +37,15 @@
   "optionalDependencies": {
     "node-fetch": "^3.3.2"
   },
+  "devDependencies": {
+    "eslint": "^8.57.0",
+    "jest": "^29.7.0"
+  },
   "engines": {
-    "node": ">=16.0.0"
+    "node": ">=18.0.0"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testMatch": ["**/test/**/*.test.js"]
   }
 }
